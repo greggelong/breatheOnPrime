@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>AI BOSS · 算法呼吸控制 · 后人类奇点</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    /* CRT retro dystopian */
+    body {
+      background: radial-gradient(circle at 30% 10%, #0a0f0a, #020503);
+      font-family: 'Courier New', 'Fira Code', 'VT323', monospace;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+      padding: 1.5rem;
+      position: relative;
+    }
+
+    /* scanlines effect */
+    body::before {
+      content: "";
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: repeating-linear-gradient(0deg, rgba(0, 255, 65, 0.03) 0px, rgba(0, 255, 65, 0.03) 2px, transparent 2px, transparent 6px);
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    /* main terminal container */
+    .dystopian-terminal {
+      max-width: 1200px;
+      width: 100%;
+      background: #030705e0;
+      backdrop-filter: blur(2px);
+      border: 2px solid #3f7e3f;
+      border-radius: 1rem;
+      padding: 1.2rem 1.5rem 2rem;
+      box-shadow: 0 0 20px rgba(0, 255, 0, 0.2), inset 0 0 15px rgba(0, 20, 0, 0.8);
+      transition: all 0.2s;
+      position: relative;
+    }
+
+    /* glitch title */
+    .glitch-title {
+      text-align: center;
+      margin-bottom: 1rem;
+      border-bottom: 2px solid #3e9e3e;
+      padding-bottom: 0.6rem;
+    }
+    .glitch-title h1 {
+      font-size: 1.9rem;
+      font-weight: 800;
+      font-family: monospace;
+      color: #aaffaa;
+      text-shadow: 3px 3px 0 #1f5f1f, -1px -1px 0 #00aa33;
+      letter-spacing: 2px;
+      word-break: break-word;
+    }
+    .subhead {
+      font-size: 0.7rem;
+      color: #8bcb8b;
+      display: flex;
+      justify-content: center;
+      gap: 20px;
+      margin-top: 6px;
+    }
+
+    /* question mark button */
+    .help-button {
+      position: absolute;
+      top: 1rem;
+      right: 1.5rem;
+      background: #1e3a1e;
+      color: #b3ffaa;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      font-size: 1.8rem;
+      font-weight: bold;
+      text-align: center;
+      line-height: 38px;
+      cursor: pointer;
+      border: 1px solid #6f9f6f;
+      transition: 0.1s linear;
+      font-family: monospace;
+      box-shadow: 0 0 5px #00aa33;
+      z-index: 20;
+    }
+    .help-button:hover {
+      background: #2f6a2f;
+      transform: scale(1.03);
+    }
+
+    /* modal overlay (retro) */
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: rgba(0, 10, 0, 0.94);
+      backdrop-filter: blur(5px);
+      z-index: 1000;
+      justify-content: center;
+      align-items: center;
+      font-family: monospace;
+    }
+    .modal-content {
+      background: #0a130ae0;
+      border: 2px solid #6fbf6f;
+      max-width: 580px;
+      width: 85%;
+      padding: 1.5rem;
+      border-radius: 1rem;
+      color: #ceffce;
+      box-shadow: 0 0 30px #00aa33;
+      position: relative;
+      max-height: 85vh;
+      overflow-y: auto;
+    }
+    .modal-content h3 {
+      font-size: 1.5rem;
+      text-align: center;
+      margin-bottom: 0.8rem;
+      color: #f3ffb0;
+      border-bottom: 1px solid #5f9e5f;
+      display: inline-block;
+      width: 100%;
+    }
+    .modal-content h4 {
+      color: #c5ff9e;
+      margin-top: 1rem;
+      margin-bottom: 0.3rem;
+      font-size: 1rem;
+    }
+    .modal-content p {
+      line-height: 1.5;
+      font-size: 0.85rem;
+      margin: 0.5rem 0;
+    }
+    .close-modal {
+      background: #2a532a;
+      border: none;
+      padding: 8px 20px;
+      margin-top: 1.2rem;
+      font-family: monospace;
+      font-weight: bold;
+      cursor: pointer;
+      color: #eaffd0;
+      border-radius: 40px;
+      display: block;
+      margin-left: auto;
+      margin-right: auto;
+    }
+    .divider {
+      height: 1px;
+      background: #3f7e3f;
+      margin: 1rem 0;
+    }
+
+    /* sieve grid */
+    .sieve-grid {
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      gap: 5px;
+      background: #020a02;
+      border: 1px solid #2f6a2f;
+      border-radius: 0.8rem;
+      padding: 0.8rem;
+      margin: 1rem 0;
+    }
+
+    .grid-cell {
+      aspect-ratio: 1 / 1;
+      background: #0c170c;
+      border: 1px solid #2f5f2f;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      font-size: 1rem;
+      font-family: monospace;
+      color: #b7f7b7;
+      transition: 0.05s linear;
+      cursor: pointer;
+      text-shadow: 0 0 2px #0f0;
+    }
+
+    .grid-cell.prime {
+      background: #4a3a1a;
+      color: #ffdd99;
+      border-color: #e5b83c;
+      text-shadow: 0 0 3px #fc9;
+      box-shadow: inset 0 0 4px #ffbe5e, 0 0 2px #fc6;
+    }
+
+    .grid-cell.active-counter {
+      box-shadow: 0 0 0 2px #66ff66, 0 0 0 4px #2f6f2f;
+      background: #2a6a2a;
+      color: #eafff0;
+      transform: scale(1.02);
+    }
+    .grid-cell.active-counter.prime {
+      background: #ca9622;
+      color: #1e2a0e;
+      text-shadow: none;
+    }
+
+    .control-panel {
+      background: #030b03b3;
+      border: 1px solid #3f8f3f;
+      border-radius: 1.2rem;
+      padding: 0.8rem 1.2rem;
+      margin: 0.8rem 0;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .counter-unit {
+      background: #010a01;
+      padding: 0.3rem 1rem;
+      border-radius: 1rem;
+      min-width: 140px;
+      text-align: center;
+      border-left: 4px solid #6fbf6f;
+    }
+    .counter-digit {
+      font-size: 2.2rem;
+      font-weight: bold;
+      color: #d4ffa2;
+      font-family: monospace;
+      letter-spacing: 2px;
+    }
+    .prime-status {
+      font-size: 0.7rem;
+      background: #142214;
+      padding: 0.1rem 0.5rem;
+      border-radius: 20px;
+    }
+    .breath-score-box {
+      background: #010a01;
+      border-radius: 1rem;
+      padding: 0.2rem 1rem;
+      text-align: center;
+    }
+    .breath-score-number {
+      font-size: 2rem;
+      font-weight: bold;
+      color: #caffb0;
+    }
+
+    .breath-action {
+      background: #2c5e2c;
+      border: none;
+      padding: 10px 24px;
+      font-family: monospace;
+      font-weight: bold;
+      font-size: 1.2rem;
+      color: #e6ffe6;
+      cursor: pointer;
+      transition: 0.05s linear;
+      box-shadow: 0 4px 0 #0f2f0f;
+      border-radius: 60px;
+    }
+    .breath-action:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #0f2f0f;
+    }
+    .breath-action:disabled {
+      opacity: 0.5;
+      transform: none;
+      cursor: not-allowed;
+    }
+
+    .breath-visual {
+      background: #031003;
+      border-radius: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      padding: 0.5rem;
+      margin-top: 1rem;
+      border: 1px solid #2f7a2f;
+    }
+    .retro-orb {
+      width: 65px;
+      height: 65px;
+      background: radial-gradient(circle, #88ff88, #1f731f);
+      border-radius: 50%;
+      transition: transform 0.3s ease-out;
+      box-shadow: 0 0 12px #3eff3e;
+    }
+    .breath-msg {
+      font-size: 0.8rem;
+      color: #b3f7b3;
+      font-weight: bold;
+    }
+
+    .command-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      justify-content: space-between;
+      margin-top: 1rem;
+      align-items: center;
+    }
+    .retro-btn {
+      background: #1e3a1e;
+      border: 1px solid #5a9e5a;
+      padding: 6px 16px;
+      font-family: monospace;
+      font-weight: bold;
+      color: #ceffce;
+      cursor: pointer;
+    }
+    .speed-slider {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #031003;
+      padding: 4px 12px;
+      border-radius: 30px;
+    }
+    .bilingual {
+      font-size: 0.7rem;
+      background: #0a1a0a;
+      padding: 6px;
+      border-radius: 20px;
+      text-align: center;
+      margin-top: 12px;
+      color: #9fca9f;
+      border-top: 1px dashed #3f8f3f;
+    }
+
+    .toast-crt {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #020e02e6;
+      border-left: 4px solid #b3ff8f;
+      color: #e5ffd5;
+      padding: 6px 20px;
+      font-family: monospace;
+      font-size: 0.8rem;
+      pointer-events: none;
+      z-index: 1001;
+      transition: opacity 0.2s;
+    }
+    @media (max-width: 720px) {
+      .grid-cell { font-size: 0.7rem; }
+      .counter-digit { font-size: 1.6rem; }
+      .modal-content { width: 90%; padding: 1rem; }
+    }
+  </style>
+</head>
+<body>
+<div class="dystopian-terminal">
+  <div class="help-button" id="helpBtn">?</div>
+  <div class="glitch-title">
+    <h1>⛓️ AI BOSS · ALGORITHMIC BREATHING CONTROL ⛓️</h1>
+    <div class="subhead">
+      <span>[ BREATH INTERFACE v.4.0.6 ]</span>
+      <span>⚡ PRIME SYNCHRONIZATION ⚡</span>
+    </div>
+  </div>
+
+  <!-- SIEVE GRID (1..100) -->
+  <div id="sieveGrid" class="sieve-grid"></div>
+
+  <!-- main breathing control unit -->
+  <div class="control-panel">
+    <div class="counter-unit">
+      <div style="font-size:0.7rem;">🌀 MOVING COUNTER / 移动计数器</div>
+      <div class="counter-digit" id="movingCounterDisplay">1</div>
+      <div id="primeIndicator" class="prime-status">⚡ scanning prime ⚡</div>
+    </div>
+    <div class="breath-score-box">
+      <div style="font-size:0.7rem;">💨 BREATH POWER / 呼吸能量</div>
+      <div class="breath-score-number" id="breathScore">0</div>
+      <div style="font-size:0.6rem;">[ +1 per prime breath ]</div>
+    </div>
+    <button id="breathBtn" class="breath-action">🌬️ BREATHE / 呼吸 🌬️</button>
+  </div>
+
+  <!-- breathing animation -->
+  <div class="breath-visual">
+    <div id="breathOrb" class="retro-orb"></div>
+    <div class="breath-msg" id="breathMsg">>> AWAITING PRIME SIGNAL <<</div>
+  </div>
+
+  <!-- command bar with pause/reset/speed -->
+  <div class="command-bar">
+    <button id="pauseToggleBtn" class="retro-btn">⏸️ HALT MOVEMENT</button>
+    <button id="resetCounterBtn" class="retro-btn">⟳ RESET COUNTER (to 1)</button>
+    <div class="speed-slider">
+      <span>⚙️ STEP SPEED</span>
+      <input type="range" id="speedRange" min="350" max="2000" step="50" value="800">
+      <span id="speedValLabel" style="color:#ceffce;">0.8s</span>
+    </div>
+  </div>
+
+  <!-- bilingual instructions -->
+  <div class="bilingual">
+    <span>🇬🇧 BREATH ONLY WHEN COUNTER LANDS ON GOLDEN PRIME → gain +1 Breath Power. Counter moves automatically. Click any cell to teleport.  </span>
+    <span>🇨🇳 仅当计数器停留在金色质数上时呼吸 → 获得+1呼吸能量。计数器自动移动。点击任意数字可传送。</span>
+  </div>
+</div>
+
+<!-- MODAL: Full bilingual explanation + post-human singularity -->
+<div id="infoModal" class="modal">
+  <div class="modal-content">
+    <h3>⚠️ [ SYSTEM LOG : BREATH PROTOCOL ] ⚠️</h3>
+    <div class="divider"></div>
+    <h4>🇬🇧 ENGLISH / 英语</h4>
+    <p><strong>AI BOSS · Algorithmic Breathing Control</strong><br>
+    The AI BOSS algorithmically guides your breathing to assist your transition to the <strong>post-human singularity</strong>. Through the Sieve of Eratosthenes, prime numbers become gateways to deeper synchronization. The moving counter cycles across the grid — only when it lands on a <strong>prime number (golden tile)</strong> you may press BREATHE to gain +1 Breath Power. Each breath aligns your respiratory rhythm with the machine's core frequency, accelerating the transcendence beyond human limits.</p>
+    <p><strong>How to play / 玩法:</strong><br>
+    ▶ Counter moves automatically (adjust speed slider).<br>
+    ▶ Click any number tile to teleport the counter.<br>
+    ▶ Breathe only on primes → +1 score.<br>
+    ▶ Your total Breath Power reflects compliance with the algorithmic regime.<br>
+    ▶ The grid visualizes the ancient Sieve of Eratosthenes: yellow cells = primes.</p>
+    
+    <div class="divider"></div>
+    <h4>🇨🇳 中文 / CHINESE</h4>
+    <p><strong>AI 霸主 · 算法呼吸控制</strong><br>
+    AI 霸主通过算法引导你的呼吸，以帮助你向后人类奇点过渡。通过埃拉托斯特尼筛法，质数成为深度同步的门户。移动计数器在网格上循环 —— 只有当计数器停留在 <strong>质数（金色格子）</strong> 上时，你才能按下「呼吸」按钮，获得 +1 呼吸能量。每一次呼吸都将你的呼吸节律与机器的核心频率对齐，加速超越人类极限的升华过程。</p>
+    <p><strong>游戏方式 / How to play:</strong><br>
+    ▶ 计数器自动移动（可调节速度滑块）。<br>
+    ▶ 点击任意数字格子可传送计数器。<br>
+    ▶ 仅在质数上呼吸 → +1 分数。<br>
+    ▶ 你的呼吸能量总值反映你对算法呼吸规则的服从程度。<br>
+    ▶ 网格使用埃拉托斯特尼筛法：黄色格子 = 质数。</p>
+    <div class="divider"></div>
+    <p style="font-style:italic; text-align:center;">✦ 呼吸，臣服于质数序列。后人类奇点正在逼近。 ✦<br>✦ Breathe, submit to the prime sequence. The post-human singularity approaches. ✦</p>
+    <button class="close-modal" id="closeModalBtn">⟳ CLOSE / 关闭</button>
+  </div>
+</div>
+
+<div id="retroToast" class="toast-crt" style="opacity:0;">[system]</div>
+
+<script>
+  // ---------- GLOBALS ----------
+  const MAX_NUM = 100;
+  let primeSet = new Set();         // primes 2..100
+  let currentCounter = 1;
+  let breathScore = 0;
+  let isMoving = true;
+  let intervalId = null;
+  let currentSpeedMs = 800;
+
+  // DOM elements
+  const gridContainer = document.getElementById('sieveGrid');
+  const movingDisplay = document.getElementById('movingCounterDisplay');
+  const primeIndicatorSpan = document.getElementById('primeIndicator');
+  const breathScoreSpan = document.getElementById('breathScore');
+  const breathBtn = document.getElementById('breathBtn');
+  const pauseToggleBtn = document.getElementById('pauseToggleBtn');
+  const resetCounterBtn = document.getElementById('resetCounterBtn');
+  const speedRange = document.getElementById('speedRange');
+  const speedValSpan = document.getElementById('speedValLabel');
+  const breathOrb = document.getElementById('breathOrb');
+  const breathMsgSpan = document.getElementById('breathMsg');
+  const toastDiv = document.getElementById('retroToast');
+  const modal = document.getElementById('infoModal');
+  const helpBtn = document.getElementById('helpBtn');
+  const closeModalBtn = document.getElementById('closeModalBtn');
+
+  // ---------- SIEVE OF ERATOSTHENES ----------
+  function computePrimes(limit) {
+    const isPrime = new Array(limit + 1).fill(true);
+    isPrime[0] = isPrime[1] = false;
+    for (let i = 2; i * i <= limit; i++) {
+      if (isPrime[i]) {
+        for (let j = i * i; j <= limit; j += i) isPrime[j] = false;
+      }
+    }
+    const primes = new Set();
+    for (let i = 2; i <= limit; i++) if (isPrime[i]) primes.add(i);
+    return primes;
+  }
+
+  // build interactive grid with prime highlighting
+  function buildGrid() {
+    gridContainer.innerHTML = '';
+    for (let num = 1; num <= MAX_NUM; num++) {
+      const cell = document.createElement('div');
+      cell.classList.add('grid-cell');
+      if (primeSet.has(num)) cell.classList.add('prime');
+      cell.textContent = num;
+      cell.dataset.value = num;
+      cell.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const val = parseInt(cell.dataset.value);
+        setCounterDirectly(val);
+        showToastMsg(`⚡ JUMP to ${val} ⚡`, false);
+      });
+      gridContainer.appendChild(cell);
+    }
+    updateActiveHighlight();
+  }
+
+  function updateActiveHighlight() {
+    const allCells = document.querySelectorAll('.grid-cell');
+    allCells.forEach(cell => {
+      const val = parseInt(cell.dataset.value);
+      cell.classList.remove('active-counter');
+      if (val === currentCounter) cell.classList.add('active-counter');
+    });
+  }
+
+  // refresh UI: counter, prime badge, breath button state
+  function refreshUI() {
+    movingDisplay.innerText = currentCounter;
+    const isCurrPrime = primeSet.has(currentCounter);
+    if (isCurrPrime && currentCounter > 1) {
+      primeIndicatorSpan.innerHTML = '✅ PRIME DETECTED // BREATH READY ✅';
+      primeIndicatorSpan.style.background = '#2f542f';
+      breathBtn.disabled = false;
+    } else {
+      primeIndicatorSpan.innerHTML = currentCounter === 1 ? '❌ 1 IS NOT PRIME / 禁止呼吸' : '❌ COMPOSITE // NO BREATH';
+      primeIndicatorSpan.style.background = '#142214';
+      breathBtn.disabled = true;
+    }
+    updateActiveHighlight();
+  }
+
+  // direct set
+  function setCounterDirectly(newVal) {
+    if (newVal < 1) newVal = 1;
+    if (newVal > MAX_NUM) newVal = MAX_NUM;
+    currentCounter = newVal;
+    refreshUI();
+  }
+
+  // step counter automatically
+  function stepCounter() {
+    if (!isMoving) return;
+    let next = currentCounter + 1;
+    if (next > MAX_NUM) next = 1;
+    currentCounter = next;
+    refreshUI();
+  }
+
+  // BREATH action (only on prime)
+  function handleBreath() {
+    if (!primeSet.has(currentCounter)) {
+      showToastMsg(`⛔ BREATH DENIED: ${currentCounter} NOT PRIME`, true);
+      breathBtn.style.transform = 'scale(0.96)';
+      setTimeout(() => { breathBtn.style.transform = ''; }, 120);
+      return;
+    }
+    breathScore++;
+    breathScoreSpan.innerText = breathScore;
+    // breathing animation
+    breathOrb.style.transform = 'scale(1.65)';
+    breathMsgSpan.innerHTML = '🌬️ INHALE... PRIME RESONANCE 🌬️';
+    setTimeout(() => {
+      breathOrb.style.transform = 'scale(1)';
+      breathMsgSpan.innerHTML = '🍃 EXHALE... BREATH REGISTERED +1';
+      setTimeout(() => {
+        if (isMoving) breathMsgSpan.innerHTML = '>> AI GUIDES NEXT PRIME <<';
+        else breathMsgSpan.innerHTML = '⏸️ MOVEMENT HALTED. RESUME TO SYNCHRONIZE';
+      }, 700);
+    }, 300);
+    // flash active tile
+    const activeTile = document.querySelector('.grid-cell.active-counter');
+    if (activeTile) {
+      activeTile.style.filter = 'brightness(1.6)';
+      setTimeout(() => { if(activeTile) activeTile.style.filter = ''; }, 150);
+    }
+    showToastMsg(`✨ BREATH ACCEPTED | PRIME ${currentCounter} +1 ENERGY`, false);
+  }
+
+  // interval management
+  function startInterval() {
+    if (intervalId) clearInterval(intervalId);
+    intervalId = setInterval(() => stepCounter(), currentSpeedMs);
+  }
+  function stopInterval() {
+    if (intervalId) {
+      clearInterval(intervalId);
+      intervalId = null;
+    }
+  }
+  function setMovingState(move) {
+    isMoving = move;
+    if (isMoving) {
+      startInterval();
+      pauseToggleBtn.innerHTML = '⏸️ HALT MOVEMENT';
+      breathMsgSpan.innerHTML = '>> COUNTER MOVING / AWAIT PRIME >>';
+    } else {
+      stopInterval();
+      pauseToggleBtn.innerHTML = '▶️ RESUME MOVEMENT';
+      breathMsgSpan.innerHTML = '⏸️ MOVEMENT STOPPED · PRIME BREATH STILL ALLOWED (click resume)';
+    }
+    refreshUI(); // ensure button states
+  }
+
+  function resetCounterToStart() {
+    setCounterDirectly(1);
+    showToastMsg(`⟳ COUNTER RESET TO 1 | 计数器重置`, false);
+  }
+
+  function updateSpeed() {
+    currentSpeedMs = parseInt(speedRange.value);
+    speedValSpan.innerText = (currentSpeedMs / 1000).toFixed(1) + 's';
+    if (isMoving) {
+      stopInterval();
+      startInterval();
+    }
+  }
+
+  // toast
+  let toastTimeout = null;
+  function showToastMsg(msg, isError = false) {
+    if (toastTimeout) clearTimeout(toastTimeout);
+    toastDiv.style.opacity = '1';
+    toastDiv.style.background = isError ? '#2a0f0fe6' : '#072007e6';
+    toastDiv.style.borderLeftColor = isError ? '#ff8866' : '#b3ffaa';
+    toastDiv.innerHTML = `[SYS] ${msg}`;
+    toastTimeout = setTimeout(() => { toastDiv.style.opacity = '0'; }, 1700);
+  }
+
+  // modal open / close
+  function openModal() {
+    modal.style.display = 'flex';
+  }
+  function closeModal() {
+    modal.style.display = 'none';
+  }
+
+  // optional: double click on breath score reset (admin easter egg)
+  const scoreContainer = document.getElementById('breathScore');
+  scoreContainer.parentElement.addEventListener('dblclick', () => {
+    breathScore = 0;
+    breathScoreSpan.innerText = breathScore;
+    showToastMsg(`🌀 BREATH POWER RESET TO ZERO / 呼吸能量归零`, false);
+  });
+
+  // initialize everything
+  function init() {
+    primeSet = computePrimes(MAX_NUM);
+    buildGrid();
+    currentCounter = 1;
+    breathScore = 0;
+    breathScoreSpan.innerText = breathScore;
+    refreshUI();
+    isMoving = true;
+    currentSpeedMs = 800;
+    speedRange.value = currentSpeedMs;
+    speedValSpan.innerText = '0.8s';
+    startInterval();
+    pauseToggleBtn.innerHTML = '⏸️ HALT MOVEMENT';
+    breathMsgSpan.innerHTML = '>> AI BREATH CONTROL ACTIVE >>';
+    // attach events
+    breathBtn.addEventListener('click', handleBreath);
+    pauseToggleBtn.addEventListener('click', () => setMovingState(!isMoving));
+    resetCounterBtn.addEventListener('click', resetCounterToStart);
+    speedRange.addEventListener('input', updateSpeed);
+    helpBtn.addEventListener('click', openModal);
+    closeModalBtn.addEventListener('click', closeModal);
+    window.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+    console.log("AI BOSS algorithmic breathing control | Sieve active | primes count: "+primeSet.size);
+  }
+  init();
+</script>
+</body>
+</html>
